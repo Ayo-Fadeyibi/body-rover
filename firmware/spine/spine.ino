@@ -1,14 +1,12 @@
 #include <Servo.h>
 
 Servo neck;
-const int LED_PIN = 13;
 float current = 90.0;
 byte target = 90;
 unsigned long lastTime = 0;
 const unsigned long INTERVAL = 15; // Update servo every 15ms
 
 void setup() {
-  pinMode(LED_PIN, OUTPUT);
   neck.attach(9);
   neck.write(90);
   Serial.begin(115200);
@@ -52,11 +50,6 @@ void loop() {
           Serial.println(target);
         }
       }
-    } else if (line.startsWith("LED ")) {
-      int on = line.substring(4).toInt();
-      digitalWrite(LED_PIN, on ? HIGH : LOW);
-      Serial.print("OK LED ");
-      Serial.println(on);
     } else if (line.length() > 0) {
       Serial.println("ERR unknown command");
     }
