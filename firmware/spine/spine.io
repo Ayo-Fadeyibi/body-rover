@@ -2,6 +2,10 @@
 
 Servo neck;
 const int LED_PIN = 13;
+float current = 90.0;
+byte target = 90;
+unsigned long lastTime = 0;
+const unsigned long INTERVAL = 15; // Update servo every 15ms
 
 void setup() {
   pinMode(LED_PIN, OUTPUT);
@@ -24,7 +28,6 @@ bool isValidNumber(String s) {
   return true;
 }
 
-
 void loop() {
   if (Serial.available()) {
     String line = Serial.readStringUntil('\n');
@@ -37,19 +40,17 @@ void loop() {
       if (!isValidNumber(angleString)) {
         Serial.println("ERR invalid angle");
       } else {
-          int angleInt = angleString.toInt();
+        int angleInt = angleString.toInt();
 
-          if (angleInt > 160) {
-            Serial.println("Angle is too large");
-          } else if (angleInt < 20) {
-            Serial.println("Angle is too small");
-          } else {
-            int angle = constrain(angleInt, 20, 160);
-            neck.write(angle);
-            Serial.print("OK PAN ");
-            Serial.println(angle);
-          }
-        
+        if (angleInt > 160) {
+          Serial.println("ERR angle too large");
+        } else if (angleInt < 20) {
+          Serial.println("ERR angle too small");
+        } else {
+          target = angleInt;
+          Serial.print("OK PAN ");
+          Serial.println(target);
+        }
       }
     } else if (line.startsWith("LED ")) {
       int on = line.substring(4).toInt();
@@ -58,6 +59,20 @@ void loop() {
       Serial.println(on);
     } else if (line.length() > 0) {
       Serial.println("ERR unknown command");
+    }
+  }
+
+  // Run servo smoothing at a fixed interval
+  unsigned long now = millis();
+  if (now - lastTime >= INTERVAL) {
+    lastTime = now; // Reset the timer
+
+    // Only move if we haven't reached the target yet
+    if (abs(target - current) > 0.05) {
+      current += (target - current) * 0.1;
+      neck.write(round(current)); // round() gives cleaner integer steps for Servo.write()
+    } else {
+      current = target; // Snap to exact target at the very end
     }
   }
 }
